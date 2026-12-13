@@ -46,6 +46,8 @@ Setup registers the MCP server and the agent's integration. It also offers globa
 
 ## What each agent gets
 
+OpenCode V2 stores TokenSave's global rules in the `AGENTS.md` beside its selected `opencode.json`. If an earlier install split the files across config directories, rerun `tokensave install --agent opencode` to add the rules beside the active config.
+
 The Pi extension and Pi session-accounting details below describe stable builds; beta currently retains its earlier Pi integration.
 
 Each agent gets its MCP server registered in the native config format. Claude Code additionally gets managed prompt rules, a SessionStart hook, a PreToolUse hook (blocks wasteful Explore agents), a UserPromptSubmit hook, a Stop hook, and tool permission entries when managed approvals are enabled. Pi gets `"exposure": "direct"` on its MCP entry -- Pi otherwise defaults a server to `codemode`, which declares none of its tools to the model -- prompt rules in `AGENTS.md`, and a managed TypeScript extension that supplies the same guardrail, savings reset, and session receipt, because Pi has no shell hooks. That extension also names the retrieval tools the session actually declares in its per-turn guidance, and appends one rule each to Pi's `read`, `grep`, `find` and `bash` guidelines pointing them at the tokensave tool that answers that tool, so Pi's own "use read instead of cat" advice no longer wins by default. Kiro gets global MCP config, `tokensave.md` steering loaded as a resource, and a tokensave-managed default agent with per-tool read-only approvals, delegation guardrail hooks, and post-write sync; user-managed Kiro agents are preserved.

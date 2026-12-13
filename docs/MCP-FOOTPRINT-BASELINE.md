@@ -2,10 +2,8 @@
 
 A baseline of what a default tokensave MCP server costs an agent: the bytes and
 tokens of the `initialize` result and of `tools/list`, cold start, full index
-time and size, and the latency of a fixed query set (#917, part of #916). Every
-number below was produced by the command in [Reproducing](#reproducing) and is
-copied from its raw output in [`benchmarks/mcp-footprint/`](https://github.com/tokensave-dev/tokensave-benchmarks/tree/main/historical/mcp/footprint/).
-Nothing is estimated from other sources.
+time and size, and the latency of a fixed query set (#917, part of #916). The
+original 7.17.0 run is archived in [`benchmarks/mcp-footprint/`](https://github.com/tokensave-dev/tokensave-benchmarks/tree/main/historical/mcp/footprint/).
 
 ## Setup
 
@@ -70,24 +68,32 @@ change, because that tool is in the `edit` area.
 A client sends the listed schemas on every turn and the instructions once per
 session, so with the default toolset roughly 5,000 tiktoken tokens of schema
 are a fixed per-turn cost, against roughly 21,500 with the full toolset. A
-client that defers tool schemas pays less. The next 8.0.0 candidate marks
+client that defers tool schemas pays less. Version 8.0.0-rc.6 marks
 three tools `anthropic/alwaysLoad` (`tokensave_search`, `tokensave_context`,
 `tokensave_callers`), down from four in rc.5. `tokensave_status` remains in
 the default list and loads on demand in compatible clients.
 
-| Payload (UTF-8 bytes) | 8.0.0-rc.5 | Next candidate |
+### Published RC.5 and RC.6 Linux comparison
+
+| Payload (UTF-8 bytes) | 8.0.0-rc.5 | 8.0.0-rc.6 |
 | --- | ---: | ---: |
 | Default `tools/list` result plus `initialize` instructions | 22,777 | 20,856 |
 | Eager schemas | 7,038 | 5,022 |
-| Claude managed rules body | 3,313 | 1,381 |
-| Claude SessionStart guidance | 575 | 296 |
+| Full `tools/list` result plus `initialize` instructions | 102,666 | 97,316 |
+| Installed Claude managed rules file | 3,446 | 1,514 |
 
-Both MCP measurements used the CLI over stdio in an isolated one-file project.
-The candidate was built against local Core and MCP. Both use compact JSON, the
-default toolset, savings reporting off and no sibling projects. Rule and hook
-sizes are from the rendered text.
-These are payload measurements. See the agent evaluations for end-to-end tokens,
-cost and task success.
+The benchmark used checksum-verified x86_64 Linux release archives and the same
+CLI fixture at `d7cf0330d943f05e1b0e9560b5f3efe26fc8a286`. The
+[`mcp_footprint.py` runner at `29a9ce1`](https://github.com/tokensave-dev/tokensave-benchmarks/blob/29a9ce1/benchmarks/mcp_footprint.py)
+used separate temporary homes, 20 fresh processes per index state and five
+timed calls per query. MCP bytes are compact JSON and instruction text. Rules
+bytes are from the complete file produced by a fresh Claude integration install.
+
+On this host, median no-index startup to `initialize` was 17.90 → 18.91 ms,
+indexed startup was 21.09 → 15.61 ms, and the median of 15 query medians was
+19.17 → 14.29 ms. The two versions ran sequentially with OS caches left warm.
+The run measured payload bytes and local protocol latency. Claude per-call
+tokens, cost and task success still require the paired agent benchmark (#1367).
 
 ### Size guard
 
