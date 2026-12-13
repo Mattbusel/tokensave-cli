@@ -7,6 +7,10 @@ and this project uses [maintenance-based versioning](TOKENSAVE-VERSIONING.md), n
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep OpenCode V2 managed rules beside the selected global MCP configuration, including when a custom XDG directory is active. Uninstall also removes managed rules left in the default directory by split installations (Refs #1411).
+
 ## [8.0.0-rc.6] - 2026-12-12
 
 Sixth release candidate for 8.0.0, built on `tokensave-core` 0.1.9 and
@@ -16,7 +20,7 @@ with `cargo install tokensave --version 8.0.0-rc.6 --locked`.
 
 ### Security
 
-- Require a fresh RustSec audit in CI for dependency and audit policy changes, including release version bumps. The 8.0.0 release candidate dependency set already carries `serde_json` 1.0.157, `rustix` 1.1.6 and `pin-project-lite` 0.2.19, and no longer includes `heapless` 0.8.0 (Refs #1410).
+- Require a fresh RustSec audit in CI for dependency and audit policy changes, including release version bumps. The 8.0.0 release candidate dependency set carries `serde_json` 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659, `rustix` 1.1.6 for RUSTSEC-2026-0486, and `pin-project-lite` 0.2.19 in place of yanked 0.2.17. Updating gitoxide removes the affected `heapless` 0.8.0 dependency (Refs #1410).
 
 ### Tests
 

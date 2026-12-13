@@ -3,7 +3,7 @@
 //!
 //! Handles registration of the tokensave MCP server in `OpenCode`'s config
 //! file (`$HOME/.config/opencode/opencode.json` or `$XDG_CONFIG_HOME/opencode/opencode.json`),
-//! and prompt rules via `$HOME/.config/opencode/AGENTS.md`. `OpenCode` has no hook system or
+//! and V2 prompt rules via `AGENTS.md` beside that config. `OpenCode` has no hook system or
 //! declarative tool permissions — it uses interactive runtime approval.
 
 use std::path::Path;
@@ -85,10 +85,14 @@ impl AgentIntegration for OpenCodeIntegration {
         let rules_path = opencode_rules_path(&config_path);
         let instructions_entry = instructions_entry_for(&ctx.scope, &rules_path);
         uninstall_mcp_server(&config_path, &instructions_entry);
-        // #689 V2 managed block before the legacy strip (same heading-gutting
-        // order as install), both best-effort like the rest of uninstall.
-        remove_rules_block(&opencode_prompt_path_for(ctx)).ok();
-        uninstall_prompt_rules(&opencode_prompt_path_for(ctx)).ok(); // legacy pre-#256 installs
+        let prompt_path = opencode_prompt_path_for(ctx);
+        for path in std::iter::once(&prompt_path)
+            .chain(previous_global_prompt_path(ctx, &prompt_path).as_ref())
+        {
+            // Remove the managed block before the heading-based legacy strip.
+            remove_rules_block(path).ok();
+            uninstall_prompt_rules(path).ok(); // legacy pre-#256 installs
+        }
         remove_managed_rules_file(&rules_path);
 
         crate::agent_note!();
@@ -117,11 +121,12 @@ impl AgentIntegration for OpenCodeIntegration {
                 legacy || current || instructions
             },
         );
-        plan.rules(
-            &opencode_prompt_path_for(ctx),
-            crate::agents::rules::LEGACY_RULES_MARKER,
-            &[],
-        );
+        let prompt_path = opencode_prompt_path_for(ctx);
+        for path in std::iter::once(&prompt_path)
+            .chain(previous_global_prompt_path(ctx, &prompt_path).as_ref())
+        {
+            plan.rules(path, crate::agents::rules::LEGACY_RULES_MARKER, &[]);
+        }
         plan.managed_rules(&rules_path);
         Ok(())
     }
@@ -230,11 +235,6 @@ fn opencode_is_v2() -> bool {
 // Config path resolution
 // ---------------------------------------------------------------------------
 
-/// Returns the path to opencode config (global).
-/// Prefers `$HOME/.config/opencode/opencode.json`. Falls back to
-/// `$XDG_CONFIG_HOME/opencode/opencode.json` only when the XDG path
-/// is under `home` (so tests with temp-dir homes are never polluted by
-/// the real user's environment).
 /// opencode.json path for this install: global config path, or
 /// `<project>/opencode.json` for `--local`.
 fn opencode_config_path_for(ctx: &InstallContext) -> std::path::PathBuf {
@@ -297,25 +297,29 @@ fn opencode_config_path(home: &Path) -> std::path::PathBuf {
             return xdg_path.join("opencode").join("opencode.json");
         }
     }
-    home.join(".config").join("opencode").join("opencode.json")
+    default_opencode_dir(home).join(CONFIG_FILE_NAME)
 }
 
-/// Returns the path to the global AGENTS.md prompt file.
+fn default_opencode_dir(home: &Path) -> std::path::PathBuf {
+    home.join(".config").join("opencode")
+}
+
+/// Keep V2 rules alongside the selected global config, with the original
+/// home-level fallback for a legacy install without a config directory.
 fn opencode_prompt_path(home: &Path) -> std::path::PathBuf {
-    let modern = home.join(".config").join("opencode").join("AGENTS.md");
-    if modern.exists() || home.join(".config").join("opencode").exists() {
+    let modern = opencode_config_path(home).with_file_name("AGENTS.md");
+    if modern.parent().is_some_and(Path::is_dir) {
         return modern;
     }
-    if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
-        let xdg_path = std::path::PathBuf::from(&xdg);
-        if xdg_path.starts_with(home) {
-            let xdg_dir = xdg_path.join("opencode");
-            if xdg_dir.exists() {
-                return xdg_dir.join("AGENTS.md");
-            }
-        }
-    }
     home.join("AGENTS.md")
+}
+
+/// RC6 could write global rules in the default directory while using XDG for
+/// opencode.json. Keep that file in the uninstall inventory for split installs.
+fn previous_global_prompt_path(ctx: &InstallContext, current: &Path) -> Option<std::path::PathBuf> {
+    let previous = default_opencode_dir(&ctx.home).join("AGENTS.md");
+    (matches!(ctx.scope, InstallScope::Global) && previous != current && previous.is_file())
+        .then_some(previous)
 }
 
 // ---------------------------------------------------------------------------

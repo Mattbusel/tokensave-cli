@@ -48,6 +48,74 @@ fn opencode_rules_path(home: &Path) -> std::path::PathBuf {
         .join("tokensave.md")
 }
 
+#[cfg(unix)]
+#[test]
+fn v2_global_install_keeps_rules_with_xdg_config_and_cleans_up_split_installs() {
+    let home = TempDir::new().unwrap();
+    let project = TempDir::new().unwrap();
+    let xdg = home.path().join("custom-config");
+    let config_dir = xdg.join("opencode");
+    let default_rules = home.path().join(".config/opencode/AGENTS.md");
+    let xdg_rules = config_dir.join("AGENTS.md");
+    let default_user_rules = "# Default user rules\n";
+    let xdg_user_rules = "# Custom user rules\n";
+    std::fs::create_dir_all(default_rules.parent().unwrap()).unwrap();
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::write(&default_rules, default_user_rules).unwrap();
+    std::fs::write(&xdg_rules, xdg_user_rules).unwrap();
+
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_tokensave"))
+            .args(args)
+            .current_dir(project.path())
+            .env("HOME", home.path())
+            .env("XDG_CONFIG_HOME", &xdg)
+            .env("TOKENSAVE_USER_CONFIG_DIR", home.path().join("tokensave"))
+            .env("TOKENSAVE_OPENCODE_VERSION", "2.0.28")
+            .env("TOKENSAVE_SKIP_AGENT_MAINTENANCE", "1")
+            .env("TOKENSAVE_UPDATE_CHECK", "off")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "tokensave {args:?} failed: {}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+
+    run(&["install", "--agent", "opencode", "--git-hook", "no"]);
+    let config = read_json(&config_dir.join("opencode.json"));
+    assert!(config.pointer("/mcp/servers/tokensave").is_some());
+    let installed_rules = std::fs::read_to_string(&xdg_rules).unwrap();
+    assert!(installed_rules.contains("tokensave rules begin (agent: opencode,"));
+    assert!(installed_rules.starts_with(xdg_user_rules));
+    assert_eq!(
+        std::fs::read_to_string(&default_rules).unwrap(),
+        default_user_rules
+    );
+
+    // Simulate an RC6 install that also left an owned block in the old path.
+    let managed_block = installed_rules.split_once("\n\n").unwrap().1;
+    std::fs::write(
+        &default_rules,
+        format!("{default_user_rules}\n{managed_block}"),
+    )
+    .unwrap();
+    run(&["uninstall", "--agent", "opencode", "--keep-git-hooks"]);
+    assert!(read_json(&config_dir.join("opencode.json"))
+        .pointer("/mcp/servers/tokensave")
+        .is_none());
+    assert_eq!(
+        std::fs::read_to_string(&xdg_rules).unwrap().trim_end(),
+        xdg_user_rules.trim_end()
+    );
+    assert_eq!(
+        std::fs::read_to_string(&default_rules).unwrap().trim_end(),
+        default_user_rules.trim_end()
+    );
+}
+
 // ===========================================================================
 // Install content verification
 // ===========================================================================
