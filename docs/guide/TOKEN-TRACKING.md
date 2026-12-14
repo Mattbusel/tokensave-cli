@@ -124,7 +124,11 @@ Bash turns ingested by an earlier version were stored without this classificatio
 tokensave monitor
 ```
 
-A global TUI that shows MCP tool calls from all projects in real time, via a shared memory-mapped ring buffer at `~/.tokensave/monitor.mmap`. Each entry shows the project name, tool name, and token delta. A cost panel at the top shows today's USD spend, savings, efficiency, and top model (refreshed every 30 seconds). When the panel is active, it also shows available local source coverage; Copilot AIU gets its own line when Droid usage is also shown, so the amount remains visible and is never combined with USD totals. Augment subagent spend is shown separately as partial USD because main-agent usage is not sourced.
+A global Ratatui-powered TUI that shows MCP tool calls from all projects in real time, via a shared memory-mapped ring buffer at `~/.tokensave/monitor.mmap`. Entries are grouped alphabetically by project with per-tool token deltas, a running `TOTAL`, and recency highlighting for the three most recently active tools. Use `↑`/`↓`, `PgUp`/`PgDn`, and `Home`/`End` to scroll, `Ctrl+R` to reset the in-view session totals, and `Ctrl+C` or `q` to quit.
+
+A cost panel at the top shows today's USD spend, savings, efficiency, and top model (refreshed every 30 seconds). When the panel is active, it also shows available local source coverage; Copilot AIU gets its own line when Droid usage is also shown, so the amount remains visible and is never combined with USD totals. Augment subagent spend is shown separately as partial USD because main-agent usage is not sourced.
+
+`tokensave monitor` requires an interactive terminal (TTY) and the `tui` Cargo feature (enabled in default Cargo installs and all prebuilt distributions; omitted in minimal `--no-default-features` headless builds — see [Language tiers and release archives](INSTALLATION.md#language-tiers-and-release-archives)). In non-interactive shells or pipes it exits immediately without entering raw mode and points to `tokensave status`, `tokensave gain`, and `tokensave cost`.
 
 <p align="center">
   <img src="../../src/resources/monitor-screenshot.png" alt="tokensave monitor TUI" width="800">

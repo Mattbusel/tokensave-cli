@@ -92,7 +92,7 @@ tokensave okf remove <name> [--project P]          # Remove an imported bundle
 tokensave scip-compare --index <file.scip> [--rebase-root] [--project P]  # Experimental, read-only
 ```
 
-`tokensave gain` from a subdirectory reports savings for its initialized project. Use `--all` for savings across projects. `tokensave cost --export` accepts `csv` or `json` and exits with an error for other values.
+`tokensave gain` from a subdirectory reports savings for its initialized project. Use `--all` for savings across projects. `tokensave cost --export` accepts `csv` or `json` and exits with an error for other values. `tokensave monitor` requires an interactive terminal (TTY) and the `tui` Cargo feature (enabled by default).
 
 `tokensave wipe --all` uses the displayed global database to look up tracked
 projects. After you confirm with `go!`, it wipes those project indexes and

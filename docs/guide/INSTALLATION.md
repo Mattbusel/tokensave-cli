@@ -26,12 +26,15 @@ This builds the current `main` branch from source. It may include changes not ye
 
 ### Language tiers and release archives
 
-The default Cargo build includes all supported languages. For a smaller build:
+The default Cargo build and prebuilt release archives include all supported languages and the interactive `tui` feature (`tokensave monitor`). For a smaller build:
 
 ```bash
-cargo install tokensave --no-default-features --features medium
-cargo install tokensave --no-default-features    # lite (smallest binary)
+cargo install tokensave --no-default-features --features medium,tui
+cargo install tokensave --no-default-features --features lite,tui
+cargo install tokensave --no-default-features    # lite without tui (smallest headless binary)
 ```
+
+Omitting `tui` compiles out Ratatui and Crossterm while keeping the CLI, MCP server, hooks, accounting, and ring-buffer telemetry writer intact.
 
 Prebuilt release archives:
 
@@ -235,12 +238,12 @@ A successful global `tokensave install` records verified provenance in `~/.token
 ## Building from source
 
 ```bash
-cargo build --locked --release                          # full (50+ languages, default)
-cargo build --locked --release --features medium        # medium tier
-cargo build --locked --release --no-default-features    # lite (smallest binary)
+cargo build --locked --release                                        # full + tui (50+ languages, default)
+cargo build --locked --release --no-default-features --features medium,tui # medium tier + tui
+cargo build --locked --release --no-default-features --features lite  # minimal headless lite (no tui)
 
-cargo test --workspace --locked                         # run all tests (requires full)
-cargo check --locked --no-default-features              # verify lite compiles
+cargo test --workspace --locked                                       # run all tests (default full + tui)
+cargo check --locked --no-default-features --features lite            # verify minimal headless lite compiles
 cargo clippy --workspace --all-targets --locked
 ```
 
