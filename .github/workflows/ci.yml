@@ -249,10 +249,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           prefix-key: v1-rust-features
-      - name: Test lite
+      - name: Test lite (minimal, without tui)
         run: cargo test --workspace --locked --no-default-features --features lite
-      - name: Check medium
+      - name: Test lite with tui
+        run: >-
+          cargo test --workspace --locked --no-default-features --features lite,tui --test integration monitor_test::
+      - name: Check medium (without tui)
         run: cargo check --workspace --all-targets --locked --no-default-features --features medium
+      - name: Check full without tui
+        run: cargo check --workspace --all-targets --locked --no-default-features --features full
 
   pi-extension:
     name: Pi extension and Kilo plugin
