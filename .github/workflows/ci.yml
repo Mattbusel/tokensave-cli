@@ -252,7 +252,8 @@ jobs:
       - name: Test lite (minimal, without tui)
         run: cargo test --workspace --locked --no-default-features --features lite
       - name: Test lite with tui
-        run: cargo test --workspace --locked --no-default-features --features lite,tui --test integration monitor_test::
+        run: >-
+          cargo test --workspace --locked --no-default-features --features lite,tui --test integration monitor_test::
       - name: Check medium (without tui)
         run: cargo check --workspace --all-targets --locked --no-default-features --features medium
       - name: Check full without tui
