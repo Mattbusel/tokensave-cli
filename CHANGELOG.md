@@ -7,6 +7,10 @@ and this project uses [maintenance-based versioning](TOKENSAVE-VERSIONING.md), n
 
 ## [Unreleased]
 
+### Changed
+
+- Migrate `tokensave monitor` to Ratatui with the Crossterm backend behind an independent `tui` Cargo feature (enabled by default in standard distributions; omitted by `--no-default-features` for minimal headless builds without terminal dependencies). Adds responsive small-terminal degradation, RAII and signal/panic terminal restoration, graceful non-TTY refusal, bounded in-memory project/tool aggregation, and deterministic `TestBackend` widget tests (Refs #1430).
+
 ### Fixed
 
 - Keep OpenCode V2 managed rules beside the selected global MCP configuration, including when a custom XDG directory is active. Uninstall also removes managed rules left in the default directory by split installations (Refs #1411).

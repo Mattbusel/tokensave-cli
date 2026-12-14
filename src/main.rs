@@ -2299,6 +2299,7 @@ async fn run(cli: Cli) -> tokensave::errors::Result<()> {
             commands::handle_gain(all, history, by_tool, &range, json).await?;
         }
         Commands::Monitor => {
+            tokensave::cancel::install_signal_handlers();
             if let Err(e) = tokensave::monitor::run() {
                 eprintln!("Monitor error: {e}");
                 process::exit(1);
