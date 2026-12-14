@@ -7,6 +7,10 @@ and this project uses [maintenance-based versioning](TOKENSAVE-VERSIONING.md), n
 
 ## [Unreleased]
 
+### Changed
+
+- Update `llm-prices` from 1.3 to 1.10 for exact model prices in cost accounting: seven OpenAI model ids are now priced exactly (`gpt-6.2-sol`, `gpt-6.2-astra` and their healthcare and law variants, `gpt-6.1-sol-healthcare`, `gpt-6-astra-healthcare`) instead of by family prefix, and the `gpt-5.6-sol` and `gpt-6-rosalind` rows carry corrected prices. No Anthropic row changed.
+
 ### Fixed
 
 - Keep OpenCode V2 managed rules beside the selected global MCP configuration, including when a custom XDG directory is active. Uninstall also removes managed rules left in the default directory by split installations (Refs #1411).
